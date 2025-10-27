@@ -1,121 +1,112 @@
+// server.js
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
-
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
-
-const connectDB = async ()=>{
-    try{
-        const conn = await mongoose.connect("mongodb://localhost:27017/bms");
-        console.log("Connected Mongo DB" + conn.connection.host);
-    }catch(e){
-        console.log("Error" + e.message);
-    }
-}
+const connectDB = async () => {
+  try {
+    const conn = await mongoose.connect("mongodb://127.0.0.1:27017/hostelDB");
+    console.log("Connected Mongo DB " + conn.connection.name);
+  } catch (e) {
+    console.log("Error" + e.message);
+  }
+};
 connectDB();
 
-
-
-
-const bookSchema = new mongoose.Schema({
-    id:Number,
-    name:String,
-    qty:Number,
+// Student schema for Hostel Management
+const studentSchema = new mongoose.Schema({
+  regNo: { type: String, required: true, unique: true }, // registration number
+  name: String,
+  roomNo: String,
+  block: String,
+  year: Number,
+  phone: String
 });
 
-const Book = mongoose.model("Books",bookSchema);
+const Student = mongoose.model("Student", studentSchema);
 
-app.get("/",(req,res)=>{
- res.send("Hello World");
+// Root
+app.get("/", (req, res) => {
+  res.send("Hostel Management API");
 });
 
-
-app.get("/books",async(req,res)=>{
-    console.log("tap");
-    try{
-        const books = await Book.find({},{_v:0,_id:0});
-        console.log(books);
-        res.json(books);
-    }catch(err){
-        console.log("Error" + err.message);
-        res.status(500).json({msg:err.message});
-    }
-})
-app.get("/books/:bid",async(req,res)=>{
-
-    const id = parseInt(req.params.bid);
-  try{
-        const book = await Book.findOne({id:id},{_v:0,_id:0});
-        if(!book){
-            res.status(404).json({msg:"Book Not Found"});
-        }
-        res.json(book);
-    }catch(err){
-        console.log("Error" + err.message);
-        res.status(500).json({msg:err.message});
-    }
-    
-})
-
-
-app.post("/books",async(req,res)=>{
-    const {id,name,qty}=req.body;
-    const newBook = new Book({id,name,qty}) ;
-    
-    await newBook.save();
-    res.json({book:newBook,msg:"Book added successfully"});
-    
+// Get all students
+app.get("/students", async (req, res) => {
+  try {
+    const students = await Student.find({}, { __v: 0, _id: 0 });
+    res.json(students);
+  } catch (err) {
+    console.log("Error" + err.message);
+    res.status(500).json({ msg: err.message });
+  }
 });
 
-app.put("/books/:bid",async(req,res)=>{
-    const id = parseInt(req.params.bid);
-    
-    const {name} = req.body;
-
-    try{
-        const result = await Book.updateOne({id:id},{
-            $set:{
-                name : req.body.name
-            }
-        });
-        if(result.matchedCount == 0){
-            res.status(404).json({err:"Book Not Found"});
-        }else{
-
-            console.log(result);
-            res.json({msg:"Book updated successfully"});
-        }
-    }catch(e){
-        console.log("Error" + err.message);
-        res.status(500).json({msg:err.message});
+// Get single student by regNo
+app.get("/students/:regNo", async (req, res) => {
+  const regNo = req.params.regNo;
+  try {
+    const student = await Student.findOne({ regNo }, { __v: 0, _id: 0 });
+    if (!student) {
+      return res.status(404).json({ msg: "Student Not Found" });
     }
-    
-   
+    res.json(student);
+  } catch (err) {
+    console.log("Error" + err.message);
+    res.status(500).json({ msg: err.message });
+  }
 });
 
-app.delete("/books/:bid",async(req,res)=>{
-    const id = parseInt(req.params.bid);
-
-  
-    try{
-        const result = await Book.deleteOne({id:id});
-        if(result.deletedCount == 0){
-            res.status(404).json({err:"Book Not Found"});
-        }else{
-
-            res.json({msg:"Book Deleted successfully"});
-        }
-    }catch(e){
-        console.log("Error" + err.message);
-        res.status(500).json({msg:err.message});
+// Add new student
+app.post("/students", async (req, res) => {
+  const { regNo, name, roomNo, block, year, phone } = req.body;
+  try {
+    const existing = await Student.findOne({ regNo });
+    if (existing) {
+      return res.status(400).json({ msg: "Student with this regNo already exists" });
     }
-})
+    const newStudent = new Student({ regNo, name, roomNo, block, year, phone });
+    await newStudent.save();
+    res.json({ student: newStudent, msg: "Student added successfully" });
+  } catch (err) {
+    console.log("Error" + err.message);
+    res.status(500).json({ msg: err.message });
+  }
+});
 
+// Update student (by regNo) - partial update allowed
+app.put("/students/:regNo", async (req, res) => {
+  const regNo = req.params.regNo;
+  try {
+    const result = await Student.updateOne({ regNo }, { $set: req.body });
+    if (result.matchedCount === 0) {
+      return res.status(404).json({ err: "Student Not Found" });
+    }
+    res.json({ msg: "Student updated successfully" });
+  } catch (err) {
+    console.log("Error" + err.message);
+    res.status(500).json({ msg: err.message });
+  }
+});
 
-app.listen(3000,(req,res)=>{
-console.log("Server Started at Port 3000");
+// Delete student by regNo
+app.delete("/students/:regNo", async (req, res) => {
+  const regNo = req.params.regNo;
+  try {
+    const result = await Student.deleteOne({ regNo });
+    if (result.deletedCount === 0) {
+      return res.status(404).json({ err: "Student Not Found" });
+    }
+    res.json({ msg: "Student deleted successfully" });
+  } catch (err) {
+    console.log("Error" + err.message);
+    res.status(500).json({ msg: err.message });
+  }
+});
+
+app.listen(3000, () => {
+  console.log("Server Started at Port 3000");
 });

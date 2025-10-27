@@ -15,5 +15,14 @@
     "cors": "^2.8.5",
     "express": "^5.1.0",
     "mongoose": "^8.19.2"
-  }
+  },
+  "devDependencies": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ramya-s-s/assignment-backend.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ramya-s-s/assignment-backend/issues"
+  },
+  "homepage": "https://github.com/ramya-s-s/assignment-backend#readme"
 }
